@@ -68,8 +68,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         try { MonitorMonitoringService.setMonitoringPaused(context, paused) }
         catch (_: Exception) { message.value = "Impossible de modifier la pause. Gardez l’application ouverte et réessayez." }
     }
-    fun roomSettings(name: String, threshold: Int, duration: Int) {
-        prefs.roomName = name.trim().take(80).ifBlank { "Chambre" }; prefs.defaultSensitivityDb = threshold; prefs.minNoiseDurationMs = duration
+    /** A null [threshold] keeps the value in service, which a monitor may have changed remotely. */
+    fun roomSettings(name: String, threshold: Int?, duration: Int) {
+        prefs.roomName = name.trim().take(80).ifBlank { "Chambre" }; threshold?.let { prefs.defaultSensitivityDb = it }; prefs.minNoiseDurationMs = duration
     }
     fun remoteThreshold(id: String, value: Int) = MonitorMonitoringService.sendRemoteThreshold(context, id, value)
     fun eventAction(event: RoomAlertEvent, resolve: Boolean) = MonitorMonitoringService.eventAction(context, event.eventId, resolve)

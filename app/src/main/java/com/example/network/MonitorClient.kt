@@ -113,9 +113,11 @@ class MonitorClient(private val context: Context, private val store: EventStore)
         }
     }
     @Synchronized fun stopListeningToAudio() { audioJob?.cancel(); audioSession?.close(); audioSession = null }
-    fun sendThresholdUpdate(roomId: String, thresholdDb: Int) {
+    /** Sends the threshold on the authenticated control channel; false when the room is not connected or the write failed. */
+    fun sendThresholdUpdate(roomId: String, thresholdDb: Int): Boolean {
         require(thresholdDb in 35..85)
-        scope.launch { runCatching { connections[roomId]?.send(JSONObject().put("cmd", "SET_THRESHOLD").put("value", thresholdDb)) } }
+        val session = connections[roomId] ?: return false
+        return runCatching { session.send(JSONObject().put("cmd", "SET_THRESHOLD").put("value", thresholdDb)) }.isSuccess
     }
     fun startSpeaking(roomId: String) {
         stopListeningToAudio()

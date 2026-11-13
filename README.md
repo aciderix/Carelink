@@ -4,9 +4,9 @@ Application Android de détection sonore et de communication sur réseau local, 
 
 ## Télécharger l’application
 
-L’APK est inclus dans le dépôt : **[CareLink 2.4.2 — télécharger](downloads/CareLink-2.4.2.apk)**. Depuis GitHub, ouvrir le fichier puis utiliser **Download raw file**. Le bouton **Code → Download ZIP** récupère aussi les sources et l’APK. Elle s’installe par-dessus la 2.4.0 ou la 2.4.1 ; depuis la 2.3.0, désinstaller d’abord l’ancienne CareLink puis refaire l’appairage (voir [downloads](downloads/README.md)).
+L’APK est inclus dans le dépôt : **[CareLink 2.4.3 — télécharger](downloads/CareLink-2.4.3.apk)**. Depuis GitHub, ouvrir le fichier puis utiliser **Download raw file**. Le bouton **Code → Download ZIP** récupère aussi les sources et l’APK. Elle s’installe par-dessus les versions 2.4.x ; depuis la 2.3.0, désinstaller d’abord l’ancienne CareLink puis refaire l’appairage (voir [downloads](downloads/README.md)).
 
-- [Dossier de téléchargement](downloads/) et [empreinte SHA-256](downloads/CareLink-2.4.2.apk.sha256).
+- [Dossier de téléchargement](downloads/) et [empreinte SHA-256](downloads/CareLink-2.4.3.apk.sha256).
 - [Résultats de validation](docs/RESULTATS_VALIDATION.md) et [consignes de qualification](docs/VALIDATION.md).
 - [Aperçu de l’accueil](docs/screenshots/welcome.png) et [tableau de surveillance](docs/screenshots/monitor-empty.png), [tablette en paysage](docs/screenshots/monitor-tablet-landscape.png) et [fiche de chambre](docs/screenshots/room-tablet-landscape.png).
 
@@ -22,6 +22,13 @@ Sur Android, autoriser l’installation depuis la source utilisée pour téléch
 - Contrôles de fraîcheur, capture rendue silencieuse, silence numérique prolongé, erreurs et saturation. Le test de transmission ne prétend pas vérifier le microphone.
 - Interface sombre ou claire, navigation Surveillance / Événements / Réglages, protection optionnelle des actions sensibles par code et notifications sans acquittement accidentel depuis l’écran verrouillé.
 - Pas de SDK Firebase, pas de service cloud applicatif et pas d’enregistrement audio conservé.
+
+## Version 2.4.3 : seuil synchronisé dans les deux sens
+
+- **Chambre → veilleurs** : le seuil en service est transmis à chaque télémétrie (chaque seconde) ; tous les veilleurs connectés affichent la valeur réelle, y compris après un réglage fait sur la chambre ou par un autre veilleur.
+- **Veilleur → chambre** : le seuil est envoyé sur la liaison chiffrée, appliqué immédiatement par la chambre puis confirmé (« Seuil 60 appliqué par Chambre 12 »). Si la chambre n’est pas connectée, le veilleur l’indique au lieu d’annoncer un envoi ; sans confirmation sous 8 s, il le signale aussi.
+- **Écran Réglages de la chambre** : il suit désormais un seuil modifié à distance tant que le curseur n’est pas touché. Enregistrer le repère ou la durée n’écrase plus un seuil appliqué entre-temps par un veilleur.
+- La durée minimale de dépassement reste un réglage local de la chambre ; elle n’est pas modifiable depuis le veilleur.
 
 ## Version 2.4.2 : microphone des tablettes anciennes
 

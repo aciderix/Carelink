@@ -71,6 +71,8 @@ class MonitorMonitoringService : Service() {
     private var networkLocks: LocalNetworkLocks? = null
     private val rooms = ConcurrentHashMap<String, RoomUnitState>()
     private val lastTelemetry = ConcurrentHashMap<String, Long>()
+    /** Thresholds sent to a room and not yet confirmed by its SETTINGS_APPLIED reply. */
+    private val pendingThresholds = ConcurrentHashMap<String, Int>()
     private val nearby = ConcurrentHashMap<String, Pair<LanDiscoveryManager.DiscoveredRoomBeacon, Long>>()
     private var talkDeadline: Job? = null
     @Volatile private var running = false
@@ -133,8 +135,17 @@ class MonitorMonitoringService : Service() {
                     }
                     ACTION_STOP_TALK -> { talkDeadline?.cancel(); client?.stopSpeaking(); withContext(Dispatchers.Main) { foreground() } }
                     ACTION_SET_THRESHOLD -> if (id != null) {
-                        client?.sendThresholdUpdate(id, intent.getIntExtra("value", 55).coerceIn(35, 85))
-                        _state.update { it.copy(diagnostic = "Réglage envoyé ; attendre la confirmation de la chambre") }
+                        val value = intent.getIntExtra("value", 55).coerceIn(35, 85)
+                        val name = rooms[id]?.name ?: "la chambre"
+                        if (client?.sendThresholdUpdate(id, value) == true) {
+                            pendingThresholds[id] = value
+                            _state.update { it.copy(diagnostic = "Seuil $value envoyé à $name · attente de confirmation…") }
+                            scope.launch {
+                                delay(8000)
+                                if (pendingThresholds.remove(id, value))
+                                    _state.update { it.copy(diagnostic = "Seuil $value non confirmé par $name. Vérifiez la connexion puis réessayez.") }
+                            }
+                        } else _state.update { it.copy(diagnostic = "$name n’est pas connectée : seuil $value non envoyé. Réessayez après reconnexion.") }
                     }
                     ACTION_FORGET -> if (id != null) {
                         client?.forget(id); PairingStore(this@MonitorMonitoringService).forget(id); rooms.remove(id); publish()
@@ -165,7 +176,10 @@ class MonitorMonitoringService : Service() {
                 }
             }
             network.onListeningChanged = { id, error -> _state.update { it.copy(activeListeningRoomId = id, diagnostic = error ?: it.diagnostic) } }
-            network.onSettingsApplied = { _, _ -> _state.update { it.copy(diagnostic = "Réglage confirmé par la chambre") } }
+            network.onSettingsApplied = { roomId, value ->
+                pendingThresholds.remove(roomId)
+                _state.update { it.copy(diagnostic = "Seuil $value appliqué par ${rooms[roomId]?.name ?: "la chambre"}") }
+            }
             network.talkBackTransmitter.onStatusChanged = { active -> _state.update { it.copy(isTransmittingVoice = active) } }
             network.talkBackTransmitter.onError = { message -> _state.update { it.copy(isTransmittingVoice = false, diagnostic = message) } }
             refreshRooms()
