@@ -644,7 +644,7 @@ private fun roomInformation(room: RoomUnitState, events: List<RoomAlertEvent>): 
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text("Seuil", style = MaterialTheme.typography.labelMedium, color = Care.colors.textSecondary)
-                Text(threshold.toString(), style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"))
+                Text(threshold.toString(), Modifier.testTag("level_threshold"), style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"))
             }
         }
         LevelMeter(level, threshold, enabled)
@@ -686,6 +686,7 @@ private fun roomInformation(room: RoomUnitState, events: List<RoomAlertEvent>): 
             if (!state.isRunning) Button(resume, Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) { Text("Reprendre la surveillance") }
             else if (state.errorMessage != null) Notice(state.errorMessage, Tone.CRITICAL)
             if (state.isCaregiverTalking) Notice("Interphone actif : un veilleur parle dans la chambre.", Tone.WARNING)
+            state.remoteThresholdNote?.let { Notice(it, Tone.ACCENT) }
             OutlinedButton(settings, Modifier.fillMaxWidth().heightIn(min = 44.dp), shape = MaterialTheme.shapes.medium) {
                 Icon(Icons.Outlined.Tune, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Régler la sensibilité")
             }
@@ -1002,17 +1003,45 @@ private fun roomInformation(room: RoomUnitState, events: List<RoomAlertEvent>): 
 // Settings
 // ---------------------------------------------------------------------------------------------
 
+/**
+ * Room identity and detection settings. The threshold follows [liveThreshold] (which a monitor may change remotely)
+ * until the user moves the slider; [save] receives a null threshold when the user did not change it.
+ */
+@Composable internal fun RoomSettingsSection(liveThreshold: Int, remoteNote: String?, initialName: String, initialDuration: Int,
+    save: (name: String, threshold: Int?, duration: Int) -> Unit) {
+    var name by remember { mutableStateOf(initialName) }
+    var threshold by remember { mutableStateOf(ThresholdDraft(liveThreshold)) }
+    LaunchedEffect(liveThreshold) { threshold = threshold.live(liveThreshold) }
+    var duration by remember { mutableFloatStateOf(initialDuration.toFloat()) }
+    Panel {
+        OutlinedTextField(name, { name = it.take(80) }, label = { Text("Repère de chambre") },
+            supportingText = { Text("Évitez le nom du résident.") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Seuil relatif", Modifier.weight(1f))
+            Text(threshold.value.toString(), Modifier.testTag("room_threshold_value"), style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"))
+        }
+        Slider(threshold.value.toFloat(), { threshold = threshold.edit(it.toInt()) }, Modifier.testTag("room_threshold_slider"), valueRange = 35f..85f)
+        if (threshold.edited && threshold.value != liveThreshold) Text("Valeur en service : $liveThreshold. Enregistrez pour appliquer ${threshold.value}.",
+            style = MaterialTheme.typography.bodySmall, color = Care.colors.warning)
+        else remoteNote?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
+        Text("Ce niveau n’est pas une mesure en dB SPL. Réglez-le après un essai sonore représentatif.",
+            style = MaterialTheme.typography.bodySmall, color = Care.colors.textSecondary)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Dépassement minimal", Modifier.weight(1f)); Text("${duration.toInt()} ms", style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"))
+        }
+        Slider(duration, { duration = it }, valueRange = 100f..3000f)
+        Button({ save(name, threshold.toSave, duration.toInt()); threshold = threshold.saved(liveThreshold) },
+            Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) { Text("Enregistrer les réglages de la chambre") }
+    }
+}
+
 @Composable private fun SettingsPanel(modifier: Modifier, vm: MainViewModel, role: DeviceRole, codeProtectionEnabled: Boolean, themeMode: ThemeMode,
     warnings: List<String>, peers: List<String>, stop: () -> Unit,
     enableLock: () -> Unit, disableLock: () -> Unit, test: () -> Unit, pair: () -> Unit, revoke: (String) -> Unit) {
     val context = LocalContext.current
-    var name by remember { mutableStateOf(vm.prefs.roomName) }
     val room by vm.room.collectAsStateWithLifecycle()
     // Value in service: follows remote changes made by a monitor while this screen is open.
     val liveThreshold = if (room.isRunning) room.thresholdDb else vm.prefs.defaultSensitivityDb
-    var threshold by remember { mutableStateOf(ThresholdDraft(liveThreshold)) }
-    LaunchedEffect(liveThreshold) { threshold = threshold.live(liveThreshold) }
-    var duration by remember { mutableFloatStateOf(vm.prefs.minNoiseDurationMs.toFloat()) }
     var sound by remember { mutableStateOf(vm.prefs.isSoundAlertEnabled) }
     var repeat by remember { mutableStateOf(vm.prefs.isAlertRepeatEnabled) }
     var interval by remember { mutableFloatStateOf(vm.prefs.alertRepeatIntervalSeconds.toFloat()) }
@@ -1030,23 +1059,8 @@ private fun roomInformation(room: RoomUnitState, events: List<RoomAlertEvent>): 
         if (role == DeviceRole.ROOM_UNIT) {
             item { SectionLabel("Chambre") }
             item {
-                Panel {
-                    OutlinedTextField(name, { name = it.take(80) }, label = { Text("Repère de chambre") },
-                        supportingText = { Text("Évitez le nom du résident.") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Seuil relatif", Modifier.weight(1f)); Text(threshold.value.toString(), style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"))
-                    }
-                    Slider(threshold.value.toFloat(), { threshold = threshold.edit(it.toInt()) }, valueRange = 35f..85f)
-                    if (threshold.edited && threshold.value != liveThreshold) Text("Valeur en service : $liveThreshold. Enregistrez pour appliquer ${threshold.value}.",
-                        style = MaterialTheme.typography.bodySmall, color = Care.colors.warning)
-                    Text("Ce niveau n’est pas une mesure en dB SPL. Réglez-le après un essai sonore représentatif.",
-                        style = MaterialTheme.typography.bodySmall, color = Care.colors.textSecondary)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Dépassement minimal", Modifier.weight(1f)); Text("${duration.toInt()} ms", style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"))
-                    }
-                    Slider(duration, { duration = it }, valueRange = 100f..3000f)
-                    Button({ vm.roomSettings(name, threshold.toSave, duration.toInt()); threshold = threshold.saved(liveThreshold); vm.message.value = "Réglages enregistrés" },
-                        Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) { Text("Enregistrer les réglages de la chambre") }
+                RoomSettingsSection(liveThreshold, room.remoteThresholdNote, vm.prefs.roomName, vm.prefs.minNoiseDurationMs) { name, threshold, duration ->
+                    vm.roomSettings(name, threshold, duration); vm.message.value = "Réglages enregistrés"
                 }
             }
             item { SectionLabel("Veilleurs") }

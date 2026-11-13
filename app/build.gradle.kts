@@ -12,8 +12,8 @@ android {
     applicationId = "com.aistudio.cradlelink.vxrtw"
     minSdk = 24
     targetSdk = 36
-    versionCode = 13
-    versionName = "2.4.3"
+    versionCode = 14
+    versionName = "2.4.4"
     manifestPlaceholders["appLabel"] = "CareLink"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

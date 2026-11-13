@@ -4,9 +4,9 @@ Application Android de détection sonore et de communication sur réseau local, 
 
 ## Télécharger l’application
 
-L’APK est inclus dans le dépôt : **[CareLink 2.4.3 — télécharger](downloads/CareLink-2.4.3.apk)**. Depuis GitHub, ouvrir le fichier puis utiliser **Download raw file**. Le bouton **Code → Download ZIP** récupère aussi les sources et l’APK. Elle s’installe par-dessus les versions 2.4.x ; depuis la 2.3.0, désinstaller d’abord l’ancienne CareLink puis refaire l’appairage (voir [downloads](downloads/README.md)).
+L’APK est inclus dans le dépôt : **[CareLink 2.4.4 — télécharger](downloads/CareLink-2.4.4.apk)**. Depuis GitHub, ouvrir le fichier puis utiliser **Download raw file**. Le bouton **Code → Download ZIP** récupère aussi les sources et l’APK. Elle s’installe par-dessus les versions 2.4.x ; depuis la 2.3.0, désinstaller d’abord l’ancienne CareLink puis refaire l’appairage (voir [downloads](downloads/README.md)).
 
-- [Dossier de téléchargement](downloads/) et [empreinte SHA-256](downloads/CareLink-2.4.3.apk.sha256).
+- [Dossier de téléchargement](downloads/) et [empreinte SHA-256](downloads/CareLink-2.4.4.apk.sha256).
 - [Résultats de validation](docs/RESULTATS_VALIDATION.md) et [consignes de qualification](docs/VALIDATION.md).
 - [Aperçu de l’accueil](docs/screenshots/welcome.png) et [tableau de surveillance](docs/screenshots/monitor-empty.png), [tablette en paysage](docs/screenshots/monitor-tablet-landscape.png) et [fiche de chambre](docs/screenshots/room-tablet-landscape.png).
 
@@ -22,6 +22,11 @@ Sur Android, autoriser l’installation depuis la source utilisée pour téléch
 - Contrôles de fraîcheur, capture rendue silencieuse, silence numérique prolongé, erreurs et saturation. Le test de transmission ne prétend pas vérifier le microphone.
 - Interface sombre ou claire, navigation Surveillance / Événements / Réglages, protection optionnelle des actions sensibles par code et notifications sans acquittement accidentel depuis l’écran verrouillé.
 - Pas de SDK Firebase, pas de service cloud applicatif et pas d’enregistrement audio conservé.
+
+## Version 2.4.4 : seuil modifié à distance visible sur la chambre
+
+- Quand un veilleur applique un seuil, le téléphone chambre l’affiche aussitôt (accueil et Réglages) avec la mention « Seuil 70 réglé par un veilleur à 22:14 ». La mention disparaît dès qu’un autre seuil est enregistré sur la chambre. [Aperçu](docs/screenshots/room-remote-threshold.png).
+- Des tests d’interface vérifient que l’accueil et l’écran Réglages de la chambre suivent un seuil appliqué à distance, et qu’un enregistrement sans toucher au curseur ne l’écrase pas.
 
 ## Version 2.4.3 : seuil synchronisé dans les deux sens
 

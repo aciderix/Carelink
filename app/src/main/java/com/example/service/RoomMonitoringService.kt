@@ -19,7 +19,9 @@ class RoomMonitoringService : Service() {
         val currentDecibels: Int = 0, val thresholdDb: Int = 55, val status: RoomStatus = RoomStatus.VERIFYING,
         val isMicOperational: Boolean = false, val errorMessage: String? = null, val isCaregiverTalking: Boolean = false,
         val connectedMonitors: Int = 0, val captureAgeMs: Long = Long.MAX_VALUE, val samples: Long = 0,
-        val localAddress: String = "", val connectionDiagnostic: String? = null, val captureSource: String = "")
+        val localAddress: String = "", val connectionDiagnostic: String? = null, val captureSource: String = "",
+        /** Set while the threshold in service is the one last applied remotely by a monitor. */
+        val remoteThresholdNote: String? = null)
     companion object {
         const val ACTION_START = "room.START"; const val ACTION_STOP = "room.STOP"
         const val ACTION_UPDATE_SETTINGS = "room.SETTINGS"; const val ACTION_TRIGGER_SPIKE = "room.TEST"
@@ -48,6 +50,7 @@ class RoomMonitoringService : Service() {
     @Volatile private var talking = false
     @Volatile private var fatal: String? = null
     @Volatile private var connectionDiagnostic: String? = null
+    @Volatile private var remoteThreshold: Pair<Int, Long>? = null
     override fun onBind(intent: Intent?): IBinder? = null
     override fun onCreate() {
         super.onCreate(); prefs = PreferencesManager(this); store = EventStore(this)
@@ -79,7 +82,11 @@ class RoomMonitoringService : Service() {
                     else store.measurements(event.eventId, event.levelReachedDb, event.durationSeconds)
                 }
                 capture.onCriticalError = { /* The periodic health state reports and persists microphone failures. */ }
-                localServer.onCommand = { _, j -> prefs.defaultSensitivityDb = j.getInt("value") }
+                localServer.onCommand = { _, j ->
+                    val value = j.getInt("value")
+                    prefs.defaultSensitivityDb = value
+                    remoteThreshold = value to System.currentTimeMillis()
+                }
                 localServer.onTalkBackStatusChanged = { active -> talking = active; capture.analysisPaused = active }
                 localServer.onError = { fatal = it }
                 localServer.onConnectionDiagnostic = { connectionDiagnostic = it }
@@ -117,7 +124,9 @@ class RoomMonitoringService : Service() {
                     _state.value = RoomServiceState(true, prefs.installationId, prefs.roomName, capture.currentLevelDb,
                         prefs.defaultSensitivityDb, status, capture.isOperational, error, talking,
                         localServer.connectedMonitors, capture.captureAgeMs, capture.samplesCaptured,
-                        NetworkUtils.getLocalIpAddress(this@RoomMonitoringService), connectionDiagnostic, capture.sourceLabel)
+                        NetworkUtils.getLocalIpAddress(this@RoomMonitoringService), connectionDiagnostic, capture.sourceLabel,
+                        remoteThreshold?.takeIf { it.first == prefs.defaultSensitivityDb }?.let { (value, at) ->
+                            "Seuil $value réglé par un veilleur à ${java.text.SimpleDateFormat("HH:mm", java.util.Locale.FRANCE).format(java.util.Date(at))}" })
                     // A flapping microphone must not flood the journal: one unchecked capture incident at a time.
                     if (error != null && error != lastError && !talking && !store.hasUncheckedEvent("room", AlertEventType.MIC_ERROR)) {
                         store.put("room", RoomAlertEvent(roomId = prefs.installationId, roomName = prefs.roomName,
