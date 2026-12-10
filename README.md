@@ -2,15 +2,15 @@
 
 Application Android de détection sonore et de communication sur réseau local, en complément des procédures humaines. Deux rôles : **chambre** (capture et événements) et **veilleur** (appareils attendus, événements, écoute et interphone).
 
-## Télécharger la version d’essai
+## Télécharger l’application
 
-L’APK d’essai est inclus dans cette branche : **[CareLink 2.3.0-debug — télécharger](https://github.com/aciderix/Carelink/raw/refs/heads/carelink-v2-ameliorations-apk/downloads/CareLink-2.3.0-debug.apk)**. Depuis GitHub, ouvrir le fichier puis utiliser **Download raw file** si nécessaire. Le bouton **Code → Download ZIP** récupère aussi les sources et l’APK.
+L’APK est inclus dans le dépôt : **[CareLink 2.4.4 — télécharger](downloads/CareLink-2.4.4.apk)**. Depuis GitHub, ouvrir le fichier puis utiliser **Download raw file**. Le bouton **Code → Download ZIP** récupère aussi les sources et l’APK. Elle s’installe par-dessus les versions 2.4.x ; depuis la 2.3.0, désinstaller d’abord l’ancienne CareLink puis refaire l’appairage (voir [downloads](downloads/README.md)).
 
-- [Dossier de téléchargement](downloads/) et [empreinte SHA-256](downloads/CareLink-2.3.0-debug.apk.sha256).
+- [Dossier de téléchargement](downloads/) et [empreinte SHA-256](downloads/CareLink-2.4.4.apk.sha256).
 - [Résultats de validation](docs/RESULTATS_VALIDATION.md) et [consignes de qualification](docs/VALIDATION.md).
 - [Aperçu de l’accueil](docs/screenshots/welcome.png) et [tableau de surveillance](docs/screenshots/monitor-empty.png), [tablette en paysage](docs/screenshots/monitor-tablet-landscape.png) et [fiche de chambre](docs/screenshots/room-tablet-landscape.png).
 
-Il s’agit d’une version d’essai distincte de l’application de production. Sur Android, autoriser l’installation depuis la source utilisée pour télécharger l’APK. Consulter les étapes d’appairage ci-dessous et effectuer les essais sur les téléphones prévus avant utilisation en établissement.
+Sur Android, autoriser l’installation depuis la source utilisée pour télécharger l’APK. Consulter les étapes d’appairage ci-dessous et effectuer les essais sur les téléphones prévus avant utilisation en établissement.
 
 ## Ce qui change
 
@@ -20,8 +20,62 @@ Il s’agit d’une version d’essai distincte de l’application de production
 - Chambre attendue conservée après redémarrage du veilleur. Capture récente, état réseau et incidents affichés séparément.
 - Services au premier plan indépendants des activités ; aucun type `dataSync` pour la permanence. Retour Android ne désarme plus la surveillance.
 - Contrôles de fraîcheur, capture rendue silencieuse, silence numérique prolongé, erreurs et saturation. Le test de transmission ne prétend pas vérifier le microphone.
-- Interface sombre, navigation Surveillance / Événements / Réglages, protection optionnelle des actions sensibles par code et notifications sans acquittement accidentel depuis l’écran verrouillé.
+- Interface sombre ou claire, navigation Surveillance / Événements / Réglages, protection optionnelle des actions sensibles par code et notifications sans acquittement accidentel depuis l’écran verrouillé.
 - Pas de SDK Firebase, pas de service cloud applicatif et pas d’enregistrement audio conservé.
+
+## Version 2.4.4 : seuil modifié à distance visible sur la chambre
+
+- Quand un veilleur applique un seuil, le téléphone chambre l’affiche aussitôt (accueil et Réglages) avec la mention « Seuil 70 réglé par un veilleur à 22:14 ». La mention disparaît dès qu’un autre seuil est enregistré sur la chambre. [Aperçu](docs/screenshots/room-remote-threshold.png).
+- Des tests d’interface vérifient que l’accueil et l’écran Réglages de la chambre suivent un seuil appliqué à distance, et qu’un enregistrement sans toucher au curseur ne l’écrase pas.
+
+## Version 2.4.3 : seuil synchronisé dans les deux sens
+
+- **Chambre → veilleurs** : le seuil en service est transmis à chaque télémétrie (chaque seconde) ; tous les veilleurs connectés affichent la valeur réelle, y compris après un réglage fait sur la chambre ou par un autre veilleur.
+- **Veilleur → chambre** : le seuil est envoyé sur la liaison chiffrée, appliqué immédiatement par la chambre puis confirmé (« Seuil 60 appliqué par Chambre 12 »). Si la chambre n’est pas connectée, le veilleur l’indique au lieu d’annoncer un envoi ; sans confirmation sous 8 s, il le signale aussi.
+- **Écran Réglages de la chambre** : il suit désormais un seuil modifié à distance tant que le curseur n’est pas touché. Enregistrer le repère ou la durée n’écrase plus un seuil appliqué entre-temps par un veilleur.
+- La durée minimale de dépassement reste un réglage local de la chambre ; elle n’est pas modifiable depuis le veilleur.
+
+## Version 2.4.2 : microphone des tablettes anciennes
+
+- Sur certaines tablettes (Galaxy Tab A 2016, Android 8), la source micro standard renvoie un silence numérique parfait (réduction de bruit) ou refuse le format 16 kHz : la chambre affichait « Microphone indisponible ».
+- CareLink essaie désormais plusieurs sources dans l’ordre : micro standard, micro sans traitement (reconnaissance vocale), micro vidéo, puis les mêmes en 48 kHz ramenées à 16 kHz. La première source qui donne un vrai signal est mémorisée pour les démarrages suivants.
+- Une source qui ne renvoie que des zéros pendant 6 s est remplacée sans alerte (état « Vérification en cours » le temps de la bascule). Si toutes les sources restent muettes, le défaut est signalé comme avant, après 10 s.
+- La source utilisée est visible dans **Informations de l’appareil → Source micro** sur le téléphone chambre. Le niveau relatif peut différer selon la source : refaire l’essai sonore et ajuster le seuil si besoin.
+
+## Version 2.4.1 : compatibilité Android 8 (tablettes anciennes)
+
+- Détection de l’adresse Wi-Fi locale plus robuste. Avant, seul le premier réseau Wi-Fi annoncé par Android était examiné ; sur certaines tablettes (Galaxy Tab A 2016, Android 8), il n’avait pas d’adresse ou n’était pas trouvé. Résultat : « Connectez ce téléphone au Wi-Fi » en mode chambre et « Connexion interrompue » en mode veilleur. CareLink retient maintenant le premier réseau Wi-Fi/Ethernet qui porte réellement une adresse IPv4, puis se replie sur la liste des interfaces et sur le gestionnaire Wi-Fi. Les réseaux mobiles, VPN et Wi-Fi Direct restent exclus.
+- Si Android refuse une connexion attachée au réseau Wi-Fi, une seconde tentative passe par la route par défaut du réseau local.
+- Certificat de sécurité des nouvelles installations limité au 31/12/2037 (limite des systèmes 32 bits) ; une identité dont la date a été corrompue est régénérée.
+- Messages de connexion plus précis (adresse Wi-Fi introuvable, type d’erreur).
+- Tests d’interface et de réseau exécutés aussi en émulation Android 8 (API 26).
+
+## Version 2.4.0 : nouveau design et ergonomie
+
+**Interface**
+
+- Nouveau système visuel sobre : surfaces graphite neutres, un seul accent bleu, couleurs d’état réservées au sens (vert normal, ambre attention, rouge critique, orange pause). Coins resserrés, bordures fines, liseré d’état sur les fiches, chiffres tabulaires.
+- Thème **Sombre** (par défaut, pour la nuit), **Clair** ou **Système**, au choix dans **Réglages → Affichage**.
+- En-tête simplifié : logo, nom du rôle et bouton **Pause / Reprendre** libellé. L’engrenage en double avec l’onglet **Réglages** est retiré.
+- La surveillance s’ouvre sur une **vue d’ensemble** lisible sans toucher : *Captures récentes*, *À vérifier*, *Hors ligne*. Les badges d’icônes de l’en-tête disparaissent.
+- Fiches de chambre : point et libellé d’état, type d’événement en cours, jauge de niveau avec repère du seuil, batterie faible signalée. Le bouton d’action est écrit en toutes lettres (**Prendre en charge**, **Résoudre**, **En attente**).
+- Tri naturel des chambres (Chambre 2 avant Chambre 10), après le tri par urgence.
+- Événements : sélecteur *En cours / Résolus*, icône par type, historique indiquant l’heure de résolution.
+- Réglages regroupés en sections : Poste / Chambre, Alertes, Affichage, Sécurité, Maintenance.
+- Ajout de chambre guidé en trois étapes ; QR d’appairage avec compte à rebours visuel.
+
+**Ergonomie et fiabilité**
+
+- La résolution depuis le tableau de surveillance demande désormais une confirmation (un appui involontaire ne clôture plus les alertes d’une chambre).
+- Sans protection par code, ouvrir les réglages ou l’écran d’ajout ne demande plus de confirmation ; les actions réelles (révocation, retrait, test, seuil, arrêt) restent confirmées.
+- Code professionnel : quatre essais libres, puis attente croissante de 30 s à 15 min, mémorisée même si l’application est fermée.
+- Un microphone instable ne remplit plus le journal : un seul incident de capture « à vérifier » à la fois par chambre ; une nouvelle alerte n’est créée qu’après prise en charge.
+- Une notification ouvre la chambre concernée sans recréer l’écran (plus de clignotement ni d’annulation d’un appairage en cours).
+- Retour Android depuis Événements ou Réglages revient à la surveillance au lieu de quitter l’application.
+- Fin automatique de l’interphone après 30 s : le service retire aussi son type « microphone ».
+- Le message de fin d’appairage distingue un code utilisé d’un QR expiré.
+
+Captures : [tableau sombre](docs/screenshots/design-dashboard-dark.png), [tableau clair](docs/screenshots/design-dashboard-light.png), [événements](docs/screenshots/design-events.png), [réglages](docs/screenshots/settings-monitor.png), [accueil](docs/screenshots/welcome.png), [chambre sur tablette](docs/screenshots/room-tablet-landscape.png).
 
 ## Pause du veilleur dans la version 2.3.0
 
@@ -109,6 +163,6 @@ JDK 21, Android SDK 36.1, build-tools 36.0.0 et Gradle 9.3.1. Avec le wrapper :
 
 Dans l’environnement cloud préparé : `source /workspace/.carelink-tools/env.sh`. Ne pas désactiver la vérification TLS du proxy. Le script Gradle local de cet environnement transmet le proxy aux tests Robolectric.
 
-Le build debug est une application distincte (`.debug`, « CareLink · Essai »). Arrêtez l’ancienne application avant les essais : deux serveurs chambre ne peuvent pas partager les mêmes ports sur un téléphone. Le build debug utilise une clé de développement ignorée par Git ; il n’est pas un livrable de production. Pour une livraison release, fournir `KEYSTORE_PATH`, `STORE_PASSWORD`, `KEY_PASSWORD` et la clé `upload` via le mécanisme sécurisé prévu, puis vérifier signature, manifeste et version. Ne jamais ajouter ces valeurs au dépôt. Aucun secret serveur ne doit être compilé dans l’APK.
+Le build debug (identifiant `.debug`) s’affiche désormais simplement « CareLink ». Arrêtez l’ancienne application avant les essais : deux serveurs chambre ne peuvent pas partager les mêmes ports sur un téléphone. Le build debug utilise une clé de développement ignorée par Git ; il n’est pas un livrable de production. Pour une livraison release, fournir `KEYSTORE_PATH`, `STORE_PASSWORD`, `KEY_PASSWORD` et la clé `upload` via le mécanisme sécurisé prévu, puis vérifier signature, manifeste et version. Ne jamais ajouter ces valeurs au dépôt. Aucun secret serveur ne doit être compilé dans l’APK.
 
 Voir [qualification technique et opérationnelle](docs/VALIDATION.md) avant un pilote auprès des résidents.

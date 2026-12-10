@@ -12,8 +12,8 @@ android {
     applicationId = "com.aistudio.cradlelink.vxrtw"
     minSdk = 24
     targetSdk = 36
-    versionCode = 9
-    versionName = "2.3.0"
+    versionCode = 14
+    versionName = "2.4.4"
     manifestPlaceholders["appLabel"] = "CareLink"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -48,8 +48,7 @@ android {
     }
     debug {
       applicationIdSuffix = ".debug"
-      versionNameSuffix = "-debug"
-      manifestPlaceholders["appLabel"] = "CareLink · Essai"
+      manifestPlaceholders["appLabel"] = "CareLink"
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("debugConfig")
